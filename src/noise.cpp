@@ -1331,8 +1331,7 @@ class audio {
 					
 #endif
 /**************************  END  audio.h **************************/
-#include "soc/timer_group_struct.h"
-#include "soc/timer_group_reg.h"
+
 #define MULT_S32 2147483647
 #define DIV_S32 4.6566129e-10
 #define clip(sample) std::max(-MULT_S32, std::min(MULT_S32, ((int32_t)(sample * MULT_S32))));
@@ -1350,7 +1349,7 @@ class esp32audio : public audio {
         float** fInChannel;
         float** fOutChannel;
         TaskHandle_t fHandle;
-        dsp* fDSP;
+        ::dsp* fDSP;
         bool fRunning;
     
         template <int INPUTS, int OUTPUTS>
@@ -1361,7 +1360,7 @@ class esp32audio : public audio {
                     // Read from the card
                     int32_t samples_data_in[AUDIO_MAX_CHAN*fBufferSize];
                     size_t bytes_read = 0;
-                    i2s_read((i2s_port_t)1, &samples_data_in, AUDIO_MAX_CHAN*sizeof(float)*fBufferSize, &bytes_read, portMAX_DELAY);
+                    i2s_read((i2s_port_t)0, &samples_data_in, AUDIO_MAX_CHAN*sizeof(float)*fBufferSize, &bytes_read, portMAX_DELAY);
                     
                     // Convert and copy inputs
                     if (INPUTS == AUDIO_MAX_CHAN) {
@@ -1380,9 +1379,6 @@ class esp32audio : public audio {
                 
                 // Call DSP
                 fDSP->compute(fBufferSize, fInChannel, fOutChannel);
-                TIMERG0.wdt_wprotect=TIMG_WDT_WKEY_VALUE;
-                TIMERG0.wdt_feed=1;
-                TIMERG0.wdt_wprotect=0;
                 
                 // Convert and copy outputs
                 int32_t samples_data_out[AUDIO_MAX_CHAN*fBufferSize];
@@ -1401,9 +1397,8 @@ class esp32audio : public audio {
                 }
                 
                 // Write to the card
-                //i2s_set_clk((i2s_port_t)1, fSampleRate, I2S_BITS_PER_SAMPLE_32BIT, I2S_CHANNEL_STEREO); // Set clock & bit width used for I2S RX and TX
                 size_t bytes_written = 0;
-                i2s_write((i2s_port_t)1, &samples_data_out, AUDIO_MAX_CHAN*sizeof(float)*fBufferSize, &bytes_written, portMAX_DELAY);
+                i2s_write((i2s_port_t)0, &samples_data_out, AUDIO_MAX_CHAN*sizeof(float)*fBufferSize, &bytes_written, portMAX_DELAY);
             }
             
             // Task has to deleted itself beforee returning
@@ -1470,19 +1465,26 @@ class esp32audio : public audio {
                 .data_out_num = 25,
                 .data_in_num = 35
             };
+        #elif LYRA_T
+            pin_config = {
+                .bck_io_num = 5,
+                .ws_io_num = 25,
+                .data_out_num = 26,
+                .data_in_num = 35
+            };
         #else // Default
             pin_config = {
-                .bck_io_num = 33,  // default 33 / 13
-                .ws_io_num = 25,   // default 25  / 15
-                .data_out_num = 26, // default 26  / 21
-                .data_in_num = 27    // default 27  / I2S_PIN_NO_CHANGE
+                .bck_io_num = 33,
+                .ws_io_num = 25,
+                .data_out_num = 26,
+                .data_in_num = 27
             };
         #endif
             
         #if A1S_BOARD
             i2s_config_t i2s_config = {
                 .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX | I2S_MODE_RX),
-                .sample_rate = fSampleRate,
+                .sample_rate = uint32_t(fSampleRate),
                 .bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT,
                 .channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT,
                 .communication_format = (i2s_comm_format_t)(I2S_COMM_FORMAT_I2S | I2S_COMM_FORMAT_I2S_MSB),
@@ -1494,21 +1496,20 @@ class esp32audio : public audio {
         #else // default
             i2s_config_t i2s_config = {
                 .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX | I2S_MODE_RX),
-                .sample_rate = fSampleRate,
+                .sample_rate = uint32_t(fSampleRate),
                 .bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT,
                 .channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT,
                 .communication_format = (i2s_comm_format_t)(I2S_COMM_FORMAT_I2S | I2S_COMM_FORMAT_I2S_MSB),
                 .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1, // high interrupt priority
                 .dma_buf_count = 3,
                 .dma_buf_len = fBufferSize,
-                .use_apll = true
+                .use_apll = false
             };
         #endif
-            i2s_driver_install((i2s_port_t)1, &i2s_config, 0, nullptr);
-            i2s_set_pin((i2s_port_t)1, &pin_config);
-            PIN_FUNC_SELECT(PERIPHS_IO_MUX_GPIO0_U, FUNC_GPIO0_CLK_OUT1);  //MCLK on GPIO 0
-            REG_WRITE(PIN_CTRL, 0xFFFFFFFF); // output clock for i2s1
-            //i2s_set_sample_rates((i2s_port_t)1, fSampleRate);  
+            i2s_driver_install((i2s_port_t)0, &i2s_config, 0, nullptr);
+            i2s_set_pin((i2s_port_t)0, &pin_config);
+            PIN_FUNC_SELECT(PERIPHS_IO_MUX_GPIO0_U, FUNC_GPIO0_CLK_OUT1);
+            REG_WRITE(PIN_CTRL, 0xFFFFFFF0);
         }
     
         virtual ~esp32audio()
@@ -1551,7 +1552,7 @@ class esp32audio : public audio {
         {
             if (!fRunning) {
                 fRunning = true;
-                return (xTaskCreatePinnedToCore(audioTaskHandler, "Faust DSP Task", 4096, (void*)this, 24, &fHandle, 1) == pdPASS);
+                return (xTaskCreatePinnedToCore(audioTaskHandler, "Faust DSP Task", 4096, (void*)this, 24, &fHandle, 0) == pdPASS);
             } else {
                 return true;
             }
