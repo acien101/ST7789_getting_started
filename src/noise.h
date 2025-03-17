@@ -23,8 +23,8 @@
  
  ************************************************************************/
 
-#ifndef faust_eq_h_
-#define faust_eq_h_
+#ifndef faust_noise_h_
+#define faust_noise_h_
 
 #include <string>
 #include "freertos/FreeRTOS.h"
@@ -42,10 +42,11 @@ class esp32_midi;
 class SoundUI;
 #endif
 
-class eq
+class noise
 {
     private:
     
+        esp32audio* fAudio;
     	dsp* fDSP;
         MapUI* fUI;
     #ifdef MIDICTRL
@@ -57,10 +58,9 @@ class eq
     #endif
 
     public:
-        esp32audio* fAudio;
-
-        eq(int sample_rate, int buffer_size);
-        ~eq();
+    
+        noise(int sample_rate, int buffer_size);
+        ~noise();
     
         bool start();
         void stop();
