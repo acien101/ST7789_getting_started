@@ -1,7 +1,7 @@
 // Options:
 //#define HAS_MAIN
 /* ------------------------------------------------------------
-name: "noise"
+name: "sawtooth"
 Code generated with Faust 2.79.0 (https://faust.grame.fr)
 Compilation options: -a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
 ------------------------------------------------------------ */
@@ -44,7 +44,7 @@ Compilation options: -a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 
  ************************************************************************
  ************************************************************************/
 
-#include "noise.h"
+#include "sawtooth.h"
 
 /************************** BEGIN meta.h *******************************
  FAUST Architecture File
@@ -105212,8 +105212,11 @@ class mydsp : public dsp {
 	
  private:
 	
-	int iRec0[2];
-	FAUSTFLOAT fVslider0;
+	FAUSTFLOAT fEntry0;
+	float fRec2[2];
+	float fRec0[2];
+	FAUSTFLOAT fEntry1;
+	float fRec3[2];
 	int fSampleRate;
 	
  public:
@@ -105222,8 +105225,21 @@ class mydsp : public dsp {
 	
 	void metadata(Meta* m) { 
 		m->declare("compile_options", "-a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
-		m->declare("filename", "noise.dsp");
-		m->declare("name", "noise");
+		m->declare("filename", "sawtooth.dsp");
+		m->declare("maths.lib/author", "GRAME");
+		m->declare("maths.lib/copyright", "GRAME");
+		m->declare("maths.lib/license", "LGPL with exception");
+		m->declare("maths.lib/name", "Faust Math Library");
+		m->declare("maths.lib/version", "2.8.1");
+		m->declare("name", "sawtooth");
+		m->declare("oscillators.lib/name", "Faust Oscillator Library");
+		m->declare("oscillators.lib/saw2ptr:author", "Julius O. Smith III");
+		m->declare("oscillators.lib/saw2ptr:license", "STK-4.3");
+		m->declare("oscillators.lib/version", "1.5.1");
+		m->declare("platform.lib/name", "Embedded Platform Library");
+		m->declare("platform.lib/version", "0.1");
+		m->declare("signals.lib/name", "Faust Signal Routing Library");
+		m->declare("signals.lib/version", "1.6.0");
 	}
 
 	virtual int getNumInputs() {
@@ -105241,12 +105257,19 @@ class mydsp : public dsp {
 	}
 	
 	virtual void instanceResetUserInterface() {
-		fVslider0 = FAUSTFLOAT(0.5f);
+		fEntry0 = FAUSTFLOAT(4.4e+02f);
+		fEntry1 = FAUSTFLOAT(1.0f);
 	}
 	
 	virtual void instanceClear() {
 		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			iRec0[l0] = 0;
+			fRec2[l0] = 0.0f;
+		}
+		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
+			fRec0[l1] = 0.0f;
+		}
+		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
+			fRec3[l2] = 0.0f;
 		}
 	}
 	
@@ -105270,20 +105293,29 @@ class mydsp : public dsp {
 	}
 	
 	virtual void buildUserInterface(UI* ui_interface) {
-		ui_interface->openVerticalBox("noise");
-		ui_interface->declare(&fVslider0, "acc", "0 0 -10 0 10");
-		ui_interface->declare(&fVslider0, "style", "knob");
-		ui_interface->addVerticalSlider("Volume", &fVslider0, FAUSTFLOAT(0.5f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.1f));
+		ui_interface->openVerticalBox("sawtooth");
+		ui_interface->addNumEntry("freq", &fEntry0, FAUSTFLOAT(4.4e+02f), FAUSTFLOAT(2e+01f), FAUSTFLOAT(2e+04f), FAUSTFLOAT(0.01f));
+		ui_interface->addNumEntry("gain", &fEntry1, FAUSTFLOAT(1.0f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
 		ui_interface->closeBox();
 	}
 	
 	virtual void compute(int count, FAUSTFLOAT** RESTRICT inputs, FAUSTFLOAT** RESTRICT outputs) {
 		FAUSTFLOAT* output0 = outputs[0];
-		float fSlow0 = 4.656613e-10f * float(fVslider0);
+		float fSlow0 = 0.00091875f * float(fEntry0);
+		float fSlow1 = 0.00091875f * float(fEntry1);
 		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			iRec0[0] = 1103515245 * iRec0[1] + 12345;
-			output0[i0] = FAUSTFLOAT(fSlow0 * float(iRec0[0]));
-			iRec0[1] = iRec0[0];
+			fRec2[0] = fSlow0 + 0.99908125f * fRec2[1];
+			float fTemp0 = std::max<float>(1.1920929e-07f, std::fabs(fRec2[0]));
+			float fTemp1 = fRec0[1] + 2.0833333e-05f * fTemp0;
+			float fTemp2 = fTemp1 + -1.0f;
+			int iTemp3 = fTemp2 < 0.0f;
+			fRec0[0] = ((iTemp3) ? fTemp1 : fTemp2);
+			float fRec1 = ((iTemp3) ? fTemp1 : fTemp1 + (1.0f - 4.8e+04f / fTemp0) * fTemp2);
+			fRec3[0] = fSlow1 + 0.99908125f * fRec3[1];
+			output0[i0] = FAUSTFLOAT(fRec3[0] * (2.0f * fRec1 + -1.0f));
+			fRec2[1] = fRec2[0];
+			fRec0[1] = fRec0[0];
+			fRec3[1] = fRec3[0];
 		}
 	}
 
@@ -105300,7 +105332,7 @@ list<GUI*> GUI::fGuiList;
 ztimedmap GUI::gTimedZoneMap;
 #endif
 
-noise::noise(int sample_rate, int buffer_size)
+sawtooth::sawtooth(int sample_rate, int buffer_size)
 {
 #ifdef NVOICES
     int nvoices = NVOICES;
@@ -105327,7 +105359,7 @@ noise::noise(int sample_rate, int buffer_size)
 #endif
 }
 
-noise::~noise()
+sawtooth::~sawtooth()
 {
     delete fDSP;
     delete fUI;
@@ -105341,7 +105373,7 @@ noise::~noise()
 #endif
 }
 
-bool noise::start()
+bool sawtooth::start()
 {
 #ifdef MIDICTRL
     if (!fMIDIInterface->run()) return false;
@@ -105349,7 +105381,7 @@ bool noise::start()
     return fAudio->start();
 }
 
-void noise::stop()
+void sawtooth::stop()
 {
 #ifdef MIDICTRL
     fMIDIInterface->stop();
@@ -105357,12 +105389,12 @@ void noise::stop()
     fAudio->stop();
 }
 
-void noise::setParamValue(const string& path, float value)
+void sawtooth::setParamValue(const string& path, float value)
 {
     fUI->setParamValue(path, value);
 }
 
-float noise::getParamValue(const string& path)
+float sawtooth::getParamValue(const string& path)
 {
     return fUI->getParamValue(path);
 }
@@ -105388,7 +105420,7 @@ extern "C" void app_main()
     wm8978.i2sCfg(2,0);
     
     // Allocate and start Faust DSP
-    noise* DSP = new noise(48000, 32);
+    sawtooth* DSP = new sawtooth(48000, 32);
     DSP->start();
     
     // Waiting forever

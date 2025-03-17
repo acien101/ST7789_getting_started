@@ -23,8 +23,8 @@
  
  ************************************************************************/
 
-#ifndef faust_noise_h_
-#define faust_noise_h_
+#ifndef faust_sawtooth_h_
+#define faust_sawtooth_h_
 
 #include <string>
 #include "freertos/FreeRTOS.h"
@@ -42,7 +42,7 @@ class esp32_midi;
 class SoundUI;
 #endif
 
-class noise
+class sawtooth
 {
     private:
     
@@ -59,8 +59,8 @@ class noise
 
     public:
     
-        noise(int sample_rate, int buffer_size);
-        ~noise();
+        sawtooth(int sample_rate, int buffer_size);
+        ~sawtooth();
     
         bool start();
         void stop();

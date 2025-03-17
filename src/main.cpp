@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "noise.h"
+#include "sawtooth.h"
 #include "WM8978.h"
 
 #if !(USING_DEFAULT_ARDUINO_LOOP_STACK_SIZE)
@@ -13,7 +13,7 @@
 
 WM8978 wm8978;
 
-noise* DSP = new noise(48000, 32);
+sawtooth* DSP = new sawtooth(48000, 32);
 
 void setup() {
 
@@ -34,7 +34,8 @@ void setup() {
   wm8978.i2sCfg(2,0);  //format 12S, length 16bit
 
   DSP->start();
-  DSP->setParamValue("Volume", 0.1); 
+  DSP->setParamValue("freq", 400); 
+  DSP->setParamValue("gain", 0.1); 
 
 
   vTaskDelay(pdMS_TO_TICKS(100));
