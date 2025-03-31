@@ -1,9 +1,8 @@
 // Options:
-//#define HAS_MAIN
 /* ------------------------------------------------------------
 name: "sawtooth"
-Code generated with Faust 2.79.0 (https://faust.grame.fr)
-Compilation options: -a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
+Code generated with Faust 2.80.0 (https://faust.grame.fr)
+Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
 ------------------------------------------------------------ */
 
 #ifndef  __mydsp_H__
@@ -101,11 +100,11 @@ Compilation options: -a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 
 #define __export__
 
 // Version as a global string
-#define FAUSTVERSION "2.79.0"
+#define FAUSTVERSION "2.80.0"
 
 // Version as separated [major,minor,patch] values
 #define FAUSTMAJORVERSION 2
-#define FAUSTMINORVERSION 79
+#define FAUSTMINORVERSION 80
 #define FAUSTPATCHVERSION 0
 
 // Use FAUST_API for code that is part of the external API but is also compiled in faust and libfaust
@@ -1453,6 +1452,7 @@ class esp32audio : public audio {
             i2s_pin_config_t pin_config;
         #if TTGO_TAUDIO
             pin_config = {
+                .mck_io_num = 0,
                 .bck_io_num = 33,
                 .ws_io_num = 25,
                 .data_out_num = 26,
@@ -1460,6 +1460,7 @@ class esp32audio : public audio {
             };
         #elif A1S_BOARD
             pin_config = {
+                .mck_io_num = 0,
                 .bck_io_num = 27,
                 .ws_io_num = 26,
                 .data_out_num = 25,
@@ -1467,6 +1468,7 @@ class esp32audio : public audio {
             };
         #elif LYRA_T
             pin_config = {
+                .mck_io_num = 0,
                 .bck_io_num = 5,
                 .ws_io_num = 25,
                 .data_out_num = 26,
@@ -105190,6 +105192,7 @@ struct dsp_poly_factory : public dsp_factory {
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <math.h>
 
 #ifndef FAUSTCLASS 
 #define FAUSTCLASS mydsp
@@ -105211,19 +105214,23 @@ class mydsp : public dsp {
 	
  private:
 	
+	int fSampleRate;
+	float fConst0;
+	float fConst1;
 	FAUSTFLOAT fEntry0;
-	float fRec2[2];
+	float fConst2;
 	float fRec0[2];
+	float fConst3;
 	FAUSTFLOAT fEntry1;
 	float fRec3[2];
-	int fSampleRate;
+	float fRec1[2];
 	
  public:
 	mydsp() {
 	}
 	
 	void metadata(Meta* m) { 
-		m->declare("compile_options", "-a /usr/local/share/faust/esp32/esp32.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
+		m->declare("compile_options", "-a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
 		m->declare("filename", "sawtooth.dsp");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
@@ -105234,9 +105241,9 @@ class mydsp : public dsp {
 		m->declare("oscillators.lib/name", "Faust Oscillator Library");
 		m->declare("oscillators.lib/saw2ptr:author", "Julius O. Smith III");
 		m->declare("oscillators.lib/saw2ptr:license", "STK-4.3");
-		m->declare("oscillators.lib/version", "1.5.1");
-		m->declare("platform.lib/name", "Embedded Platform Library");
-		m->declare("platform.lib/version", "0.1");
+		m->declare("oscillators.lib/version", "1.6.0");
+		m->declare("platform.lib/name", "Generic Platform Library");
+		m->declare("platform.lib/version", "1.3.0");
 		m->declare("signals.lib/name", "Faust Signal Routing Library");
 		m->declare("signals.lib/version", "1.6.0");
 	}
@@ -105253,22 +105260,26 @@ class mydsp : public dsp {
 	
 	virtual void instanceConstants(int sample_rate) {
 		fSampleRate = sample_rate;
+		fConst0 = std::min<float>(1.92e+05f, std::max<float>(1.0f, float(fSampleRate)));
+		fConst1 = 44.1f / fConst0;
+		fConst2 = 1.0f - fConst1;
+		fConst3 = 1.0f / fConst0;
 	}
 	
 	virtual void instanceResetUserInterface() {
-		fEntry0 = FAUSTFLOAT(4.4e+02f);
-		fEntry1 = FAUSTFLOAT(1.0f);
+		fEntry0 = FAUSTFLOAT(1.0f);
+		fEntry1 = FAUSTFLOAT(4.4e+02f);
 	}
 	
 	virtual void instanceClear() {
 		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			fRec2[l0] = 0.0f;
+			fRec0[l0] = 0.0f;
 		}
 		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			fRec0[l1] = 0.0f;
+			fRec3[l1] = 0.0f;
 		}
 		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec3[l2] = 0.0f;
+			fRec1[l2] = 0.0f;
 		}
 	}
 	
@@ -105293,28 +105304,28 @@ class mydsp : public dsp {
 	
 	virtual void buildUserInterface(UI* ui_interface) {
 		ui_interface->openVerticalBox("sawtooth");
-		ui_interface->addNumEntry("freq", &fEntry0, FAUSTFLOAT(4.4e+02f), FAUSTFLOAT(2e+01f), FAUSTFLOAT(2e+04f), FAUSTFLOAT(0.01f));
-		ui_interface->addNumEntry("gain", &fEntry1, FAUSTFLOAT(1.0f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
+		ui_interface->addNumEntry("freq", &fEntry1, FAUSTFLOAT(4.4e+02f), FAUSTFLOAT(2e+01f), FAUSTFLOAT(2e+04f), FAUSTFLOAT(0.01f));
+		ui_interface->addNumEntry("gain", &fEntry0, FAUSTFLOAT(1.0f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
 		ui_interface->closeBox();
 	}
 	
 	virtual void compute(int count, FAUSTFLOAT** RESTRICT inputs, FAUSTFLOAT** RESTRICT outputs) {
 		FAUSTFLOAT* output0 = outputs[0];
-		float fSlow0 = 0.00091875f * float(fEntry0);
-		float fSlow1 = 0.00091875f * float(fEntry1);
+		float fSlow0 = fConst1 * float(fEntry0);
+		float fSlow1 = fConst1 * float(fEntry1);
 		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			fRec2[0] = fSlow0 + 0.99908125f * fRec2[1];
-			float fTemp0 = std::max<float>(1.1920929e-07f, std::fabs(fRec2[0]));
-			float fTemp1 = fRec0[1] + 2.0833333e-05f * fTemp0;
+			fRec0[0] = fSlow0 + fConst2 * fRec0[1];
+			fRec3[0] = fSlow1 + fConst2 * fRec3[1];
+			float fTemp0 = std::max<float>(1.1920929e-07f, std::fabs(fRec3[0]));
+			float fTemp1 = fRec1[1] + fConst3 * fTemp0;
 			float fTemp2 = fTemp1 + -1.0f;
 			int iTemp3 = fTemp2 < 0.0f;
-			fRec0[0] = ((iTemp3) ? fTemp1 : fTemp2);
-			float fRec1 = ((iTemp3) ? fTemp1 : fTemp1 + (1.0f - 4.8e+04f / fTemp0) * fTemp2);
-			fRec3[0] = fSlow1 + 0.99908125f * fRec3[1];
-			output0[i0] = FAUSTFLOAT(fRec3[0] * (2.0f * fRec1 + -1.0f));
-			fRec2[1] = fRec2[0];
+			fRec1[0] = ((iTemp3) ? fTemp1 : fTemp2);
+			float fRec2 = ((iTemp3) ? fTemp1 : fTemp1 + (1.0f - fConst0 / fTemp0) * fTemp2);
+			output0[i0] = FAUSTFLOAT(fRec0[0] * (2.0f * fRec2 + -1.0f));
 			fRec0[1] = fRec0[0];
 			fRec3[1] = fRec3[0];
+			fRec1[1] = fRec1[0];
 		}
 	}
 

@@ -34,7 +34,7 @@ void setup() {
   wm8978.i2sCfg(2,0);  //format 12S, length 16bit
 
   DSP->start();
-  DSP->setParamValue("freq", 400); 
+  DSP->setParamValue("freq", 200); 
   DSP->setParamValue("gain", 0.1); 
 
 
