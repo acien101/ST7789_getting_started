@@ -29,6 +29,8 @@ void helpCommand(const char* args) {
     Serial.println("  cat  : Print a file. Usage: cat <filename>");
     Serial.println("  rgb  : Print RGB a file. Usage: rgb <filename>");
     Serial.println("  gif  : Print GIF a file. Usage: gif <filename>");
+    Serial.println("  freq  : Modify frequency. Usage: freq <Hz>");
+    Serial.println("  gain  : Modify gain. Usage: freq <Gain>");
 }
 
 void func1Command(const char* args) {
@@ -39,15 +41,41 @@ void func2Command(const char* args) {
     Serial.println("Function 2 executed!");
 }
 
+void setFreq(const char* args){
+  int freq = atoi(args);
+  if(freq < 20 || freq > 20000){
+    Serial.println("Frequency out of range");
+    return;
+  }
+  DSP->setParamValue("freq", freq);
+}
+
+void setGain(const char* args){
+  float gain = atof(args);
+  if(gain < 0 || gain > 2){
+    Serial.println("Gain out of range");
+    return;
+  }
+  DSP->setParamValue("gain", gain);
+}
+
 
 CLICommand commandTable[] = {
     {"h",     helpCommand,  "Display help information"},
-    {"func1", func1Command, "Run function 1"},
-    {"func2", func2Command, "Run function 2"}
+    {"freq",  setFreq, "Change frequency"},
+    {"gain",  setGain, "Change gain"}
 };
 
 UartCli cli = UartCli(Serial, commandTable, sizeof(commandTable)/sizeof(commandTable[0]));
 
+TaskHandle_t updateCliTaskHandle = NULL;    // Task handler for the buzer function
+
+void xTaskUpdateCli(void *param){
+  while(true){
+    cli.handle();
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
 
 void setup() {
 
@@ -69,12 +97,19 @@ void setup() {
 
   cli.begin();
 
-  
-
   DSP->start();
   DSP->setParamValue("freq", 200); 
   DSP->setParamValue("gain", 0.1); 
 
+  xTaskCreatePinnedToCore(
+    xTaskUpdateCli,
+    "Cli task",
+    4096,
+    NULL,
+    1,
+    &updateCliTaskHandle,
+    1
+  );
 
   vTaskDelay(pdMS_TO_TICKS(100));
   
@@ -82,7 +117,6 @@ void setup() {
 } 
 
 void loop() {
-  cli.handle();
 
   vTaskDelay(pdMS_TO_TICKS(10));
     
