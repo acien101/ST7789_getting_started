@@ -1,6 +1,6 @@
 // Options:
 /* ------------------------------------------------------------
-name: "sawtooth"
+name: "SinGen"
 Code generated with Faust 2.80.0 (https://faust.grame.fr)
 Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
 ------------------------------------------------------------ */
@@ -43,7 +43,7 @@ Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i 
  ************************************************************************
  ************************************************************************/
 
-#include "sawtooth.h"
+#include "SinGen.h"
 
 /************************** BEGIN meta.h *******************************
  FAUST Architecture File
@@ -105209,6 +105209,47 @@ struct dsp_poly_factory : public dsp_factory {
 #define RESTRICT __restrict__
 #endif
 
+class mydspSIG0 {
+	
+  private:
+	
+	int iVec1[2];
+	int iRec1[2];
+	
+  public:
+	
+	int getNumInputsmydspSIG0() {
+		return 0;
+	}
+	int getNumOutputsmydspSIG0() {
+		return 1;
+	}
+	
+	void instanceInitmydspSIG0(int sample_rate) {
+		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
+			iVec1[l2] = 0;
+		}
+		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
+			iRec1[l3] = 0;
+		}
+	}
+	
+	void fillmydspSIG0(int count, float* table) {
+		for (int i1 = 0; i1 < count; i1 = i1 + 1) {
+			iVec1[0] = 1;
+			iRec1[0] = (iVec1[1] + iRec1[1]) % 65536;
+			table[i1] = std::sin(9.58738e-05f * float(iRec1[0]));
+			iVec1[1] = iVec1[0];
+			iRec1[1] = iRec1[0];
+		}
+	}
+
+};
+
+static mydspSIG0* newmydspSIG0() { return (mydspSIG0*)new mydspSIG0(); }
+static void deletemydspSIG0(mydspSIG0* dsp) { delete dsp; }
+
+static float ftbl0mydspSIG0[65536];
 
 class mydsp : public dsp {
 	
@@ -105219,28 +105260,29 @@ class mydsp : public dsp {
 	float fConst1;
 	FAUSTFLOAT fEntry0;
 	float fConst2;
+	int iVec0[2];
 	float fRec0[2];
 	float fConst3;
 	FAUSTFLOAT fEntry1;
 	float fRec3[2];
-	float fRec1[2];
+	float fRec2[2];
 	
  public:
 	mydsp() {
 	}
 	
 	void metadata(Meta* m) { 
+		m->declare("basics.lib/name", "Faust Basic Element Library");
+		m->declare("basics.lib/version", "1.21.0");
 		m->declare("compile_options", "-a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
-		m->declare("filename", "sawtooth.dsp");
+		m->declare("filename", "SinGen.dsp");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
 		m->declare("maths.lib/license", "LGPL with exception");
 		m->declare("maths.lib/name", "Faust Math Library");
 		m->declare("maths.lib/version", "2.8.1");
-		m->declare("name", "sawtooth");
+		m->declare("name", "SinGen");
 		m->declare("oscillators.lib/name", "Faust Oscillator Library");
-		m->declare("oscillators.lib/saw2ptr:author", "Julius O. Smith III");
-		m->declare("oscillators.lib/saw2ptr:license", "STK-4.3");
 		m->declare("oscillators.lib/version", "1.6.0");
 		m->declare("platform.lib/name", "Generic Platform Library");
 		m->declare("platform.lib/version", "1.3.0");
@@ -105256,6 +105298,10 @@ class mydsp : public dsp {
 	}
 	
 	static void classInit(int sample_rate) {
+		mydspSIG0* sig0 = newmydspSIG0();
+		sig0->instanceInitmydspSIG0(sample_rate);
+		sig0->fillmydspSIG0(65536, ftbl0mydspSIG0);
+		deletemydspSIG0(sig0);
 	}
 	
 	virtual void instanceConstants(int sample_rate) {
@@ -105273,13 +105319,16 @@ class mydsp : public dsp {
 	
 	virtual void instanceClear() {
 		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			fRec0[l0] = 0.0f;
+			iVec0[l0] = 0;
 		}
 		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			fRec3[l1] = 0.0f;
+			fRec0[l1] = 0.0f;
 		}
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			fRec1[l2] = 0.0f;
+		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
+			fRec3[l4] = 0.0f;
+		}
+		for (int l5 = 0; l5 < 2; l5 = l5 + 1) {
+			fRec2[l5] = 0.0f;
 		}
 	}
 	
@@ -105303,7 +105352,7 @@ class mydsp : public dsp {
 	}
 	
 	virtual void buildUserInterface(UI* ui_interface) {
-		ui_interface->openVerticalBox("sawtooth");
+		ui_interface->openVerticalBox("SinGen");
 		ui_interface->addNumEntry("freq", &fEntry1, FAUSTFLOAT(4.4e+02f), FAUSTFLOAT(2e+01f), FAUSTFLOAT(2e+04f), FAUSTFLOAT(0.01f));
 		ui_interface->addNumEntry("gain", &fEntry0, FAUSTFLOAT(1.0f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
 		ui_interface->closeBox();
@@ -105314,18 +105363,16 @@ class mydsp : public dsp {
 		float fSlow0 = fConst1 * float(fEntry0);
 		float fSlow1 = fConst1 * float(fEntry1);
 		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
+			iVec0[0] = 1;
 			fRec0[0] = fSlow0 + fConst2 * fRec0[1];
 			fRec3[0] = fSlow1 + fConst2 * fRec3[1];
-			float fTemp0 = std::max<float>(1.1920929e-07f, std::fabs(fRec3[0]));
-			float fTemp1 = fRec1[1] + fConst3 * fTemp0;
-			float fTemp2 = fTemp1 + -1.0f;
-			int iTemp3 = fTemp2 < 0.0f;
-			fRec1[0] = ((iTemp3) ? fTemp1 : fTemp2);
-			float fRec2 = ((iTemp3) ? fTemp1 : fTemp1 + (1.0f - fConst0 / fTemp0) * fTemp2);
-			output0[i0] = FAUSTFLOAT(fRec0[0] * (2.0f * fRec2 + -1.0f));
+			float fTemp0 = ((1 - iVec0[1]) ? 0.0f : fRec2[1] + fConst3 * fRec3[0]);
+			fRec2[0] = fTemp0 - std::floor(fTemp0);
+			output0[i0] = FAUSTFLOAT(fRec0[0] * ftbl0mydspSIG0[std::max<int>(0, std::min<int>(int(65536.0f * fRec2[0]), 65535))]);
+			iVec0[1] = iVec0[0];
 			fRec0[1] = fRec0[0];
 			fRec3[1] = fRec3[0];
-			fRec1[1] = fRec1[0];
+			fRec2[1] = fRec2[0];
 		}
 	}
 
@@ -105342,7 +105389,7 @@ list<GUI*> GUI::fGuiList;
 ztimedmap GUI::gTimedZoneMap;
 #endif
 
-sawtooth::sawtooth(int sample_rate, int buffer_size)
+SinGen::SinGen(int sample_rate, int buffer_size)
 {
 #ifdef NVOICES
     int nvoices = NVOICES;
@@ -105369,7 +105416,7 @@ sawtooth::sawtooth(int sample_rate, int buffer_size)
 #endif
 }
 
-sawtooth::~sawtooth()
+SinGen::~SinGen()
 {
     delete fDSP;
     delete fUI;
@@ -105383,7 +105430,7 @@ sawtooth::~sawtooth()
 #endif
 }
 
-bool sawtooth::start()
+bool SinGen::start()
 {
 #ifdef MIDICTRL
     if (!fMIDIInterface->run()) return false;
@@ -105391,7 +105438,7 @@ bool sawtooth::start()
     return fAudio->start();
 }
 
-void sawtooth::stop()
+void SinGen::stop()
 {
 #ifdef MIDICTRL
     fMIDIInterface->stop();
@@ -105399,12 +105446,12 @@ void sawtooth::stop()
     fAudio->stop();
 }
 
-void sawtooth::setParamValue(const string& path, float value)
+void SinGen::setParamValue(const string& path, float value)
 {
     fUI->setParamValue(path, value);
 }
 
-float sawtooth::getParamValue(const string& path)
+float SinGen::getParamValue(const string& path)
 {
     return fUI->getParamValue(path);
 }
@@ -105430,7 +105477,7 @@ extern "C" void app_main()
     wm8978.i2sCfg(2,0);
     
     // Allocate and start Faust DSP
-    sawtooth* DSP = new sawtooth(48000, 32);
+    SinGen* DSP = new SinGen(48000, 32);
     DSP->start();
     
     // Waiting forever

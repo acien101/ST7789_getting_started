@@ -23,8 +23,8 @@
  
  ************************************************************************/
 
-#ifndef faust_sawtooth_h_
-#define faust_sawtooth_h_
+#ifndef faust_SinGen_h_
+#define faust_SinGen_h_
 
 #include <string>
 #include "freertos/FreeRTOS.h"
@@ -42,7 +42,7 @@ class esp32_midi;
 class SoundUI;
 #endif
 
-class sawtooth
+class SinGen
 {
     private:
     
@@ -59,8 +59,8 @@ class sawtooth
 
     public:
     
-        sawtooth(int sample_rate, int buffer_size);
-        ~sawtooth();
+        SinGen(int sample_rate, int buffer_size);
+        ~SinGen();
     
         bool start();
         void stop();

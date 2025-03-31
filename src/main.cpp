@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "sawtooth.h"
+#include "SinGen.h"
 #include "WM8978.h"
 
 #if !(USING_DEFAULT_ARDUINO_LOOP_STACK_SIZE)
@@ -13,7 +13,7 @@
 
 WM8978 wm8978;
 
-sawtooth* DSP = new sawtooth(48000, 32);
+SinGen* DSP = new SinGen(48000, 32);
 
 void setup() {
 
