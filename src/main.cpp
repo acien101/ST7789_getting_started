@@ -6,6 +6,7 @@
 #include "freertos/task.h"
 #include "SinGen.h"
 #include "WM8978.h"
+#include "UartCli.h"
 
 #if !(USING_DEFAULT_ARDUINO_LOOP_STACK_SIZE)
   uint16_t USER_CONFIG_ARDUINO_LOOP_STACK_SIZE = 8192;
@@ -14,6 +15,39 @@
 WM8978 wm8978;
 
 SinGen* DSP = new SinGen(48000, 32);
+
+
+// 1) Define your command functions
+void helpCommand(const char* args) {
+    Serial.println("Available commands:");
+    // This example manually lists commands for demonstration
+    // For a large table, you could iterate over it if you store it globally
+    Serial.println("  h      : Display help");
+    Serial.println("  func1  : Example function 1");
+    Serial.println("  func2  : Example function 2");
+    Serial.println("  ls  : List files in SD");
+    Serial.println("  cat  : Print a file. Usage: cat <filename>");
+    Serial.println("  rgb  : Print RGB a file. Usage: rgb <filename>");
+    Serial.println("  gif  : Print GIF a file. Usage: gif <filename>");
+}
+
+void func1Command(const char* args) {
+    Serial.println(args);
+}
+
+void func2Command(const char* args) {
+    Serial.println("Function 2 executed!");
+}
+
+
+CLICommand commandTable[] = {
+    {"h",     helpCommand,  "Display help information"},
+    {"func1", func1Command, "Run function 1"},
+    {"func2", func2Command, "Run function 2"}
+};
+
+UartCli cli = UartCli(Serial, commandTable, sizeof(commandTable)/sizeof(commandTable[0]));
+
 
 void setup() {
 
@@ -33,6 +67,10 @@ void setup() {
   wm8978.hpVolSet(30,30);
   wm8978.i2sCfg(2,0);  //format 12S, length 16bit
 
+  cli.begin();
+
+  
+
   DSP->start();
   DSP->setParamValue("freq", 200); 
   DSP->setParamValue("gain", 0.1); 
@@ -44,6 +82,8 @@ void setup() {
 } 
 
 void loop() {
+  cli.handle();
+
   vTaskDelay(pdMS_TO_TICKS(10));
     
 }
