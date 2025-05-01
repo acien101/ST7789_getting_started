@@ -32,6 +32,7 @@
 #include "driver/i2s.h"
 
 class dsp;
+class mydsp;
 class esp32audio;
 class MapUI;
 #ifdef MIDICTRL
@@ -47,7 +48,7 @@ class SinGen
     private:
     
         esp32audio* fAudio;
-    	dsp* fDSP;
+    	mydsp* fDSP;
         MapUI* fUI;
     #ifdef MIDICTRL
         esp32_midi* fMIDIHandler;        

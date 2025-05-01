@@ -5,16 +5,17 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "SinGen.h"
-#include "WM8978.h"
 #include "UartCli.h"
+#include "AudioControlSGTL5000.h"
+#include <Wire.h>
 
 #if !(USING_DEFAULT_ARDUINO_LOOP_STACK_SIZE)
   uint16_t USER_CONFIG_ARDUINO_LOOP_STACK_SIZE = 8192;
 #endif
 
-WM8978 wm8978;
+AudioControlSGTL5000 audio;
 
-SinGen* DSP = new SinGen(48000, 32);
+SinGen* DSP = new SinGen(42000, 32);
 
 
 // 1) Define your command functions
@@ -81,19 +82,23 @@ void setup() {
 
   Serial.begin(115200);
   
-  // Init audio codec
-  WM8978 wm8978;
-  wm8978.init();
-  wm8978.addaCfg(1,1);
-  wm8978.inputCfg(0,0,0);
-  wm8978.outputCfg(1,0);
-  wm8978.sampleRate(0); 
-  wm8978.micGain(30);
-  wm8978.auxGain(0);
-  wm8978.lineinGain(0);
-  wm8978.spkVolSet(0);
-  wm8978.hpVolSet(30,30);
-  wm8978.i2sCfg(2,0);  //format 12S, length 16bit
+  if(psramFound()) {
+    Serial.println("PSRAM is enabled and working!");
+    Serial.print("Free PSRAM: ");
+    Serial.println(ESP.getFreePsram());
+  } else {
+    Serial.println("PSRAM not found.");
+  }
+
+  // Print CPU frequency
+  Serial.print("CPU Frequency: ");
+  Serial.print(getCpuFrequencyMhz());
+  Serial.println(" MHz");
+
+  if(!audio.enable()){
+    Serial.println("Something wrong happened");
+  }
+  audio.volume(0.5);
 
   cli.begin();
 

@@ -105382,6 +105382,33 @@ class mydsp : public dsp {
 
 /*******************BEGIN ARCHITECTURE SECTION (part 2/2)***************/
 
+#include "esp_heap_caps.h"
+
+struct malloc_memory_manager : public dsp_memory_manager {
+
+    void begin(size_t /*count*/) override {
+        // No-op
+    }
+
+    void end() override {
+        // No-op
+    }
+
+    void info(size_t /*size*/, size_t /*reads*/, size_t /*writes*/) override {
+        // No-op
+    }
+
+    void* allocate(size_t size) override {
+        return heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
+    }
+
+    void destroy(void* ptr) override {
+        heap_caps_free(ptr);
+    }
+};
+
+
+
 using namespace std;
 
 #ifdef MIDICTRL
@@ -105389,15 +105416,21 @@ list<GUI*> GUI::fGuiList;
 ztimedmap GUI::gTimedZoneMap;
 #endif
 
+static malloc_memory_manager gManager;
+
 SinGen::SinGen(int sample_rate, int buffer_size)
 {
+   //mydsp::fManager = &gManager;
+  
+
 #ifdef NVOICES
     int nvoices = NVOICES;
     fDSP = new mydsp_poly(new mydsp(), nvoices, true, true);
 #else
     fDSP = new mydsp();
 #endif
-    
+    //fDSP->memoryCreate();
+    fDSP->instanceInit(44100);
     fUI = new MapUI();
     fDSP->buildUserInterface(fUI);
     
@@ -105455,6 +105488,7 @@ float SinGen::getParamValue(const string& path)
 {
     return fUI->getParamValue(path);
 }
+
 
 // Entry point
 #ifdef HAS_MAIN

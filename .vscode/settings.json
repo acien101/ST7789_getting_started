@@ -1,6 +1,8 @@
 {
   "files.associations": {
     "new": "cpp",
-    "cmath": "cpp"
+    "cmath": "cpp",
+    "string": "cpp",
+    "cstdint": "cpp"
   }
 }
