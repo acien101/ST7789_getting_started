@@ -23,8 +23,8 @@
  
  ************************************************************************/
 
-#ifndef faust_SinGen_h_
-#define faust_SinGen_h_
+#ifndef faust_SpringEcho_h_
+#define faust_SpringEcho_h_
 
 #include <string>
 #include "freertos/FreeRTOS.h"
@@ -43,7 +43,7 @@ class esp32_midi;
 class SoundUI;
 #endif
 
-class SinGen
+class SpringEcho
 {
     private:
     
@@ -60,8 +60,8 @@ class SinGen
 
     public:
     
-        SinGen(int sample_rate, int buffer_size);
-        ~SinGen();
+        SpringEcho(int sample_rate, int buffer_size);
+        ~SpringEcho();
     
         bool start();
         void stop();

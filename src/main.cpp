@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "SinGen.h"
+#include "SpringEcho.h"
 #include "UartCli.h"
 #include "AudioControlSGTL5000.h"
 #include <Wire.h>
@@ -15,56 +15,47 @@
 
 AudioControlSGTL5000 audio;
 
-SinGen* DSP = new SinGen(42000, 32);
+SpringEcho* DSP = new SpringEcho(42000, 32);
 
 
 // 1) Define your command functions
 void helpCommand(const char* args) {
-    Serial.println("Available commands:");
-    // This example manually lists commands for demonstration
-    // For a large table, you could iterate over it if you store it globally
-    Serial.println("  h      : Display help");
-    Serial.println("  func1  : Example function 1");
-    Serial.println("  func2  : Example function 2");
-    Serial.println("  ls  : List files in SD");
-    Serial.println("  cat  : Print a file. Usage: cat <filename>");
-    Serial.println("  rgb  : Print RGB a file. Usage: rgb <filename>");
-    Serial.println("  gif  : Print GIF a file. Usage: gif <filename>");
-    Serial.println("  freq  : Modify frequency. Usage: freq <Hz>");
-    Serial.println("  gain  : Modify gain. Usage: freq <Gain>");
+
+
+  Serial.println("Available commands:");
+  // This example manually lists commands for demonstration
+  // For a large table, you could iterate over it if you store it globally
+  Serial.println("  h      : Display help");
+  Serial.println("  set      : Set a parameter value");
 }
 
-void func1Command(const char* args) {
-    Serial.println(args);
-}
+void setParamCommand(const char* args) {
+// Copy the input string so we can safely modify it
+char buffer[64];
+strncpy(buffer, args, sizeof(buffer));
+buffer[sizeof(buffer) - 1] = '\0';  // Ensure null termination
 
-void func2Command(const char* args) {
-    Serial.println("Function 2 executed!");
-}
+// Find the first space to split name and value
+char* paramName = strtok(buffer, " ");
+char* paramValueStr = strtok(NULL, " ");
 
-void setFreq(const char* args){
-  int freq = atoi(args);
-  if(freq < 20 || freq > 20000){
-    Serial.println("Frequency out of range");
+if (!paramName || !paramValueStr) {
+    Serial.println("Usage: set <param> <value>");
     return;
-  }
-  DSP->setParamValue("freq", freq);
 }
 
-void setGain(const char* args){
-  float gain = atof(args);
-  if(gain < 0 || gain > 2){
-    Serial.println("Gain out of range");
-    return;
-  }
-  DSP->setParamValue("gain", gain);
-}
+// Convert value to float
+float value = atof(paramValueStr);
 
+// Apply the parameter
+DSP->setParamValue(paramName, value);
+
+Serial.printf("Set param '%s' to value %.3f\r\n", paramName, value);
+}
 
 CLICommand commandTable[] = {
-    {"h",     helpCommand,  "Display help information"},
-    {"freq",  setFreq, "Change frequency"},
-    {"gain",  setGain, "Change gain"}
+  {"h",     helpCommand},
+  {"set",  setParamCommand}
 };
 
 UartCli cli = UartCli(Serial, commandTable, sizeof(commandTable)/sizeof(commandTable[0]));
@@ -103,8 +94,10 @@ void setup() {
   cli.begin();
 
   DSP->start();
-  DSP->setParamValue("freq", 200); 
-  DSP->setParamValue("gain", 0.1); 
+  DSP->setParamValue("FeedbackGain", 0.5); 
+  DSP->setParamValue("Delay_s", 0.5); 
+  DSP->setParamValue("PitchShift", 0); 
+  DSP->setParamValue("WetAmount", 0.5); 
 
   xTaskCreatePinnedToCore(
     xTaskUpdateCli,

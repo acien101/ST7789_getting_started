@@ -1,7 +1,7 @@
 // Options:
 #define ESP_MEM_ALLOC true
 /* ------------------------------------------------------------
-name: "SinGen"
+name: "SpringEcho"
 Code generated with Faust 2.80.0 (https://faust.grame.fr)
 Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -mem0 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
 ------------------------------------------------------------ */
@@ -44,7 +44,7 @@ Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i 
  ************************************************************************
  ************************************************************************/
 
-#include "SinGen.h"
+#include "SpringEcho.h"
 
 /************************** BEGIN meta.h *******************************
  FAUST Architecture File
@@ -105210,47 +105210,6 @@ struct dsp_poly_factory : public dsp_factory {
 #define RESTRICT __restrict__
 #endif
 
-class mydspSIG0 {
-	
-  private:
-	
-	int iVec1[2];
-	int iRec1[2];
-	
-  public:
-	
-	int getNumInputsmydspSIG0() {
-		return 0;
-	}
-	int getNumOutputsmydspSIG0() {
-		return 1;
-	}
-	
-	void instanceInitmydspSIG0(int sample_rate) {
-		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
-			iVec1[l2] = 0;
-		}
-		for (int l3 = 0; l3 < 2; l3 = l3 + 1) {
-			iRec1[l3] = 0;
-		}
-	}
-	
-	void fillmydspSIG0(int count, float* table) {
-		for (int i1 = 0; i1 < count; i1 = i1 + 1) {
-			iVec1[0] = 1;
-			iRec1[0] = (iVec1[1] + iRec1[1]) % 65536;
-			table[i1] = std::sin(9.58738e-05f * float(iRec1[0]));
-			iVec1[1] = iVec1[0];
-			iRec1[1] = iRec1[0];
-		}
-	}
-
-};
-
-static mydspSIG0* newmydspSIG0(dsp_memory_manager* manager) { return (mydspSIG0*)new(manager->allocate(sizeof(mydspSIG0))) mydspSIG0(); }
-static void deletemydspSIG0(mydspSIG0* dsp, dsp_memory_manager* manager) { dsp->~mydspSIG0(); manager->destroy(dsp); }
-
-static float* ftbl0mydspSIG0 = 0;
 
 class mydsp : public dsp {
 	
@@ -105259,13 +105218,15 @@ class mydsp : public dsp {
 	int fSampleRate;
 	float fConst0;
 	float fConst1;
-	FAUSTFLOAT fEntry0;
+	FAUSTFLOAT fHslider0;
 	float fConst2;
-	int* iVec0;
 	float* fRec0;
+	FAUSTFLOAT fHslider1;
+	int IOTA0;
 	float fConst3;
-	FAUSTFLOAT fEntry1;
-	float* fRec3;
+	FAUSTFLOAT fHslider2;
+	float* fRec1;
+	FAUSTFLOAT fHslider3;
 	float* fRec2;
 	
  public:
@@ -105278,15 +105239,18 @@ class mydsp : public dsp {
 		m->declare("basics.lib/name", "Faust Basic Element Library");
 		m->declare("basics.lib/version", "1.21.0");
 		m->declare("compile_options", "-a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -mem0 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
-		m->declare("filename", "SinGen.dsp");
+		m->declare("delays.lib/name", "Faust Delay Library");
+		m->declare("delays.lib/version", "1.1.0");
+		m->declare("filename", "SpringEcho.dsp");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
 		m->declare("maths.lib/license", "LGPL with exception");
 		m->declare("maths.lib/name", "Faust Math Library");
 		m->declare("maths.lib/version", "2.8.1");
-		m->declare("name", "SinGen");
-		m->declare("oscillators.lib/name", "Faust Oscillator Library");
-		m->declare("oscillators.lib/version", "1.6.0");
+		m->declare("misceffects.lib/dryWetMixer:author", "David Braun, revised by Stéphane Letz");
+		m->declare("misceffects.lib/name", "Misc Effects Library");
+		m->declare("misceffects.lib/version", "2.5.1");
+		m->declare("name", "SpringEcho");
 		m->declare("platform.lib/name", "Generic Platform Library");
 		m->declare("platform.lib/version", "1.3.0");
 		m->declare("signals.lib/name", "Faust Signal Routing Library");
@@ -105294,22 +105258,16 @@ class mydsp : public dsp {
 	}
 
 	virtual int getNumInputs() {
-		return 0;
+		return 1;
 	}
 	virtual int getNumOutputs() {
 		return 1;
 	}
 	
 	static void classInit(int sample_rate) {
-		mydspSIG0* sig0 = newmydspSIG0(fManager);
-		ftbl0mydspSIG0 = static_cast<float*>(fManager->allocate(262144));
-		sig0->instanceInitmydspSIG0(sample_rate);
-		sig0->fillmydspSIG0(65536, ftbl0mydspSIG0);
-		deletemydspSIG0(sig0, fManager);
 	}
 	
 	static void classDestroy() {
-		fManager->destroy(ftbl0mydspSIG0);
 	}
 	
 	virtual void instanceConstants(int sample_rate) {
@@ -105317,26 +105275,26 @@ class mydsp : public dsp {
 		fConst0 = std::min<float>(1.92e+05f, std::max<float>(1.0f, float(fSampleRate)));
 		fConst1 = 44.1f / fConst0;
 		fConst2 = 1.0f - fConst1;
-		fConst3 = 1.0f / fConst0;
+		fConst3 = 5.0f * fConst0;
 	}
 	
 	virtual void instanceResetUserInterface() {
-		fEntry0 = FAUSTFLOAT(1.0f);
-		fEntry1 = FAUSTFLOAT(4.4e+02f);
+		fHslider0 = FAUSTFLOAT(0.5f);
+		fHslider1 = FAUSTFLOAT(0.5f);
+		fHslider2 = FAUSTFLOAT(0.5f);
+		fHslider3 = FAUSTFLOAT(0.0f);
 	}
 	
 	virtual void instanceClear() {
 		for (int l0 = 0; l0 < 2; l0 = l0 + 1) {
-			iVec0[l0] = 0;
+			fRec0[l0] = 0.0f;
 		}
-		for (int l1 = 0; l1 < 2; l1 = l1 + 1) {
-			fRec0[l1] = 0.0f;
+		IOTA0 = 0;
+		for (int l1 = 0; l1 < 1048576; l1 = l1 + 1) {
+			fRec1[l1] = 0.0f;
 		}
-		for (int l4 = 0; l4 < 2; l4 = l4 + 1) {
-			fRec3[l4] = 0.0f;
-		}
-		for (int l5 = 0; l5 < 2; l5 = l5 + 1) {
-			fRec2[l5] = 0.0f;
+		for (int l2 = 0; l2 < 2; l2 = l2 + 1) {
+			fRec2[l2] = 0.0f;
 		}
 	}
 	
@@ -105357,60 +105315,64 @@ class mydsp : public dsp {
 	}
 	
 	virtual void buildUserInterface(UI* ui_interface) {
-		ui_interface->openVerticalBox("SinGen");
-		ui_interface->addNumEntry("freq", &fEntry1, FAUSTFLOAT(4.4e+02f), FAUSTFLOAT(2e+01f), FAUSTFLOAT(2e+04f), FAUSTFLOAT(0.01f));
-		ui_interface->addNumEntry("gain", &fEntry0, FAUSTFLOAT(1.0f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
+		ui_interface->openVerticalBox("SpringEcho");
+		ui_interface->openVerticalBox("Feedback line");
+		ui_interface->addHorizontalSlider("Delay_s", &fHslider2, FAUSTFLOAT(0.5f), FAUSTFLOAT(0.01f), FAUSTFLOAT(5.0f), FAUSTFLOAT(0.01f));
+		ui_interface->addHorizontalSlider("FeedbackGain", &fHslider1, FAUSTFLOAT(0.5f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
+		ui_interface->closeBox();
+		ui_interface->addHorizontalSlider("PitchShift", &fHslider3, FAUSTFLOAT(0.0f), FAUSTFLOAT(-12.0f), FAUSTFLOAT(12.0f), FAUSTFLOAT(0.01f));
+		ui_interface->declare(&fHslider0, "unit", "%");
+		ui_interface->addHorizontalSlider("WetAmount", &fHslider0, FAUSTFLOAT(0.5f), FAUSTFLOAT(0.0f), FAUSTFLOAT(1.0f), FAUSTFLOAT(0.01f));
 		ui_interface->closeBox();
 	}
 	
 	virtual void compute(int count, FAUSTFLOAT** RESTRICT inputs, FAUSTFLOAT** RESTRICT outputs) {
+		FAUSTFLOAT* input0 = inputs[0];
 		FAUSTFLOAT* output0 = outputs[0];
-		float fSlow0 = fConst1 * float(fEntry0);
-		float fSlow1 = fConst1 * float(fEntry1);
+		float fSlow0 = fConst1 * float(fHslider0);
+		float fSlow1 = float(fHslider1);
+		int iSlow2 = int(std::min<float>(fConst3, std::max<float>(0.0f, fConst0 * float(fHslider2)))) + 1;
+		float fSlow3 = std::pow(2.0f, 0.083333336f * float(fHslider3));
 		for (int i0 = 0; i0 < count; i0 = i0 + 1) {
-			iVec0[0] = 1;
+			float fTemp0 = float(input0[i0]);
 			fRec0[0] = fSlow0 + fConst2 * fRec0[1];
-			fRec3[0] = fSlow1 + fConst2 * fRec3[1];
-			float fTemp0 = ((1 - iVec0[1]) ? 0.0f : fRec2[1] + fConst3 * fRec3[0]);
-			fRec2[0] = fTemp0 - std::floor(fTemp0);
-			output0[i0] = FAUSTFLOAT(fRec0[0] * ftbl0mydspSIG0[std::max<int>(0, std::min<int>(int(65536.0f * fRec2[0]), 65535))]);
-			iVec0[1] = iVec0[0];
+			fRec1[IOTA0 & 1048575] = fTemp0 + fSlow1 * fRec1[(IOTA0 - iSlow2) & 1048575];
+			fRec2[0] = std::fmod(fRec2[1] + 1001.0f - fSlow3, 1e+03f);
+			int iTemp1 = int(fRec2[0]);
+			float fTemp2 = std::floor(fRec2[0]);
+			float fTemp3 = std::min<float>(0.1f * fRec2[0], 1.0f);
+			float fTemp4 = fRec2[0] + 1e+03f;
+			int iTemp5 = int(fTemp4);
+			float fTemp6 = std::floor(fTemp4);
+			output0[i0] = FAUSTFLOAT(fTemp0 * (1.0f - fRec0[0]) + fRec0[0] * ((fRec1[(IOTA0 - std::min<int>(65537, std::max<int>(0, iTemp1))) & 1048575] * (fTemp2 + (1.0f - fRec2[0])) + (fRec2[0] - fTemp2) * fRec1[(IOTA0 - std::min<int>(65537, std::max<int>(0, iTemp1 + 1))) & 1048575]) * fTemp3 + (fRec1[(IOTA0 - std::min<int>(65537, std::max<int>(0, iTemp5))) & 1048575] * (fTemp6 + (-999.0f - fRec2[0])) + (fRec2[0] + (1e+03f - fTemp6)) * fRec1[(IOTA0 - std::min<int>(65537, std::max<int>(0, iTemp5 + 1))) & 1048575]) * (1.0f - fTemp3)));
 			fRec0[1] = fRec0[0];
-			fRec3[1] = fRec3[0];
+			IOTA0 = IOTA0 + 1;
 			fRec2[1] = fRec2[0];
 		}
 	}
 	
 	static void memoryInfo() {
-		fManager->begin(7);
-		// mydspSIG0
-		fManager->info(16, 0, 0);
-		// ftbl0mydspSIG0
-		fManager->info(262144, 1, 0);
+		fManager->begin(4);
 		// mydsp
-		fManager->info(76, 3, 0);
-		// iVec0
-		fManager->info(8, 2, 2);
+		fManager->info(80, 8, 1);
 		// fRec0
-		fManager->info(8, 3, 2);
-		// fRec3
-		fManager->info(8, 3, 2);
+		fManager->info(8, 4, 2);
+		// fRec1
+		fManager->info(4194304, 5, 1);
 		// fRec2
-		fManager->info(8, 3, 2);
+		fManager->info(8, 10, 2);
 		fManager->end();
 	}
 	
 	void memoryCreate() {
-		iVec0 = static_cast<int*>(fManager->allocate(8));
 		fRec0 = static_cast<float*>(fManager->allocate(8));
-		fRec3 = static_cast<float*>(fManager->allocate(8));
+		fRec1 = static_cast<float*>(fManager->allocate(4194304));
 		fRec2 = static_cast<float*>(fManager->allocate(8));
 	}
 	
 	void memoryDestroy() {
-		fManager->destroy(iVec0);
 		fManager->destroy(fRec0);
-		fManager->destroy(fRec3);
+		fManager->destroy(fRec1);
 		fManager->destroy(fRec2);
 	}
 
@@ -105470,7 +105432,7 @@ ztimedmap GUI::gTimedZoneMap;
 
 static malloc_memory_manager gManager;
 
-SinGen::SinGen(int sample_rate, int buffer_size)
+SpringEcho::SpringEcho(int sample_rate, int buffer_size)
 {   
 #ifdef ESP_MEM_ALLOC
     mydsp::fManager = &gManager;
@@ -105506,7 +105468,7 @@ SinGen::SinGen(int sample_rate, int buffer_size)
 #endif
 }
 
-SinGen::~SinGen()
+SpringEcho::~SpringEcho()
 {
     delete fDSP;
     delete fUI;
@@ -105520,7 +105482,7 @@ SinGen::~SinGen()
 #endif
 }
 
-bool SinGen::start()
+bool SpringEcho::start()
 {
 #ifdef MIDICTRL
     if (!fMIDIInterface->run()) return false;
@@ -105528,7 +105490,7 @@ bool SinGen::start()
     return fAudio->start();
 }
 
-void SinGen::stop()
+void SpringEcho::stop()
 {
 #ifdef MIDICTRL
     fMIDIInterface->stop();
@@ -105536,12 +105498,12 @@ void SinGen::stop()
     fAudio->stop();
 }
 
-void SinGen::setParamValue(const string& path, float value)
+void SpringEcho::setParamValue(const string& path, float value)
 {
     fUI->setParamValue(path, value);
 }
 
-float SinGen::getParamValue(const string& path)
+float SpringEcho::getParamValue(const string& path)
 {
     return fUI->getParamValue(path);
 }
@@ -105568,7 +105530,7 @@ extern "C" void app_main()
     wm8978.i2sCfg(2,0);
     
     // Allocate and start Faust DSP
-    SinGen* DSP = new SinGen(48000, 32);
+    SpringEcho* DSP = new SpringEcho(48000, 32);
     DSP->start();
     
     // Waiting forever
