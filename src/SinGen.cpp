@@ -1,8 +1,9 @@
 // Options:
+#define ESP_MEM_ALLOC true
 /* ------------------------------------------------------------
 name: "SinGen"
 Code generated with Faust 2.80.0 (https://faust.grame.fr)
-Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
+Compilation options: -a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -mem0 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0
 ------------------------------------------------------------ */
 
 #ifndef  __mydsp_H__
@@ -105246,10 +105247,10 @@ class mydspSIG0 {
 
 };
 
-static mydspSIG0* newmydspSIG0() { return (mydspSIG0*)new mydspSIG0(); }
-static void deletemydspSIG0(mydspSIG0* dsp) { delete dsp; }
+static mydspSIG0* newmydspSIG0(dsp_memory_manager* manager) { return (mydspSIG0*)new(manager->allocate(sizeof(mydspSIG0))) mydspSIG0(); }
+static void deletemydspSIG0(mydspSIG0* dsp, dsp_memory_manager* manager) { dsp->~mydspSIG0(); manager->destroy(dsp); }
 
-static float ftbl0mydspSIG0[65536];
+static float* ftbl0mydspSIG0 = 0;
 
 class mydsp : public dsp {
 	
@@ -105260,21 +105261,23 @@ class mydsp : public dsp {
 	float fConst1;
 	FAUSTFLOAT fEntry0;
 	float fConst2;
-	int iVec0[2];
-	float fRec0[2];
+	int* iVec0;
+	float* fRec0;
 	float fConst3;
 	FAUSTFLOAT fEntry1;
-	float fRec3[2];
-	float fRec2[2];
+	float* fRec3;
+	float* fRec2;
 	
  public:
+	static dsp_memory_manager* fManager;
+	
 	mydsp() {
 	}
 	
 	void metadata(Meta* m) { 
 		m->declare("basics.lib/name", "Faust Basic Element Library");
 		m->declare("basics.lib/version", "1.21.0");
-		m->declare("compile_options", "-a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
+		m->declare("compile_options", "-a /usr/local/share/faust/esp32s3/esp32s3.cpp -lang cpp -i -mem0 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 0");
 		m->declare("filename", "SinGen.dsp");
 		m->declare("maths.lib/author", "GRAME");
 		m->declare("maths.lib/copyright", "GRAME");
@@ -105298,10 +105301,15 @@ class mydsp : public dsp {
 	}
 	
 	static void classInit(int sample_rate) {
-		mydspSIG0* sig0 = newmydspSIG0();
+		mydspSIG0* sig0 = newmydspSIG0(fManager);
+		ftbl0mydspSIG0 = static_cast<float*>(fManager->allocate(262144));
 		sig0->instanceInitmydspSIG0(sample_rate);
 		sig0->fillmydspSIG0(65536, ftbl0mydspSIG0);
-		deletemydspSIG0(sig0);
+		deletemydspSIG0(sig0, fManager);
+	}
+	
+	static void classDestroy() {
+		fManager->destroy(ftbl0mydspSIG0);
 	}
 	
 	virtual void instanceConstants(int sample_rate) {
@@ -105332,10 +105340,7 @@ class mydsp : public dsp {
 		}
 	}
 	
-	virtual void init(int sample_rate) {
-		classInit(sample_rate);
-		instanceInit(sample_rate);
-	}
+	virtual void init(int sample_rate) {}
 	
 	virtual void instanceInit(int sample_rate) {
 		instanceConstants(sample_rate);
@@ -105344,7 +105349,7 @@ class mydsp : public dsp {
 	}
 	
 	virtual mydsp* clone() {
-		return new mydsp();
+		return create();
 	}
 	
 	virtual int getSampleRate() {
@@ -105375,8 +105380,55 @@ class mydsp : public dsp {
 			fRec2[1] = fRec2[0];
 		}
 	}
+	
+	static void memoryInfo() {
+		fManager->begin(7);
+		// mydspSIG0
+		fManager->info(16, 0, 0);
+		// ftbl0mydspSIG0
+		fManager->info(262144, 1, 0);
+		// mydsp
+		fManager->info(76, 3, 0);
+		// iVec0
+		fManager->info(8, 2, 2);
+		// fRec0
+		fManager->info(8, 3, 2);
+		// fRec3
+		fManager->info(8, 3, 2);
+		// fRec2
+		fManager->info(8, 3, 2);
+		fManager->end();
+	}
+	
+	void memoryCreate() {
+		iVec0 = static_cast<int*>(fManager->allocate(8));
+		fRec0 = static_cast<float*>(fManager->allocate(8));
+		fRec3 = static_cast<float*>(fManager->allocate(8));
+		fRec2 = static_cast<float*>(fManager->allocate(8));
+	}
+	
+	void memoryDestroy() {
+		fManager->destroy(iVec0);
+		fManager->destroy(fRec0);
+		fManager->destroy(fRec3);
+		fManager->destroy(fRec2);
+	}
+
+	static mydsp* create() {
+		mydsp* dsp = new (fManager->allocate(sizeof(mydsp))) mydsp();
+		dsp->memoryCreate();
+		return dsp;
+	}
+	
+	static void destroy(dsp* dsp) {
+		static_cast<mydsp*>(dsp)->memoryDestroy();
+		static_cast<mydsp*>(dsp)->~mydsp();
+		fManager->destroy(dsp);
+	}
 
 };
+
+dsp_memory_manager* mydsp::fManager = nullptr;
 
 /***************************END USER SECTION ***************************/
 
@@ -105419,8 +105471,10 @@ ztimedmap GUI::gTimedZoneMap;
 static malloc_memory_manager gManager;
 
 SinGen::SinGen(int sample_rate, int buffer_size)
-{
-   //mydsp::fManager = &gManager;
+{   
+#ifdef ESP_MEM_ALLOC
+    mydsp::fManager = &gManager;
+#endif
   
 
 #ifdef NVOICES
@@ -105429,8 +105483,11 @@ SinGen::SinGen(int sample_rate, int buffer_size)
 #else
     fDSP = new mydsp();
 #endif
-    //fDSP->memoryCreate();
-    fDSP->instanceInit(44100);
+#ifdef ESP_MEM_ALLOC
+    fDSP->memoryCreate();
+    fDSP->classInit(sample_rate);
+#endif
+    fDSP->instanceInit(sample_rate);
     fUI = new MapUI();
     fDSP->buildUserInterface(fUI);
     
