@@ -13,58 +13,54 @@
   uint16_t USER_CONFIG_ARDUINO_LOOP_STACK_SIZE = 8192;
 #endif
 
+#define PIN_FEEDBACK_GAIN 10
+#define PIN_DELAY 11
+#define PIN_PITCH_SHIFT 12
+#define PIN_WET_AMOUNT 9
+
+float feedback_gain = 0.5;
+float delay_s = 0.5;
+float pitch_shift = 0;
+float wet_amount = 0.5;
+
 AudioControlSGTL5000 audio;
 
 SpringEcho* DSP = new SpringEcho(42000, 32);
 
-
-// 1) Define your command functions
-void helpCommand(const char* args) {
-
-
-  Serial.println("Available commands:");
-  // This example manually lists commands for demonstration
-  // For a large table, you could iterate over it if you store it globally
-  Serial.println("  h      : Display help");
-  Serial.println("  set      : Set a parameter value");
+float mapFloat(float x, float in_min, float in_max, float out_min, float out_max) {
+  return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
-void setParamCommand(const char* args) {
-// Copy the input string so we can safely modify it
-char buffer[64];
-strncpy(buffer, args, sizeof(buffer));
-buffer[sizeof(buffer) - 1] = '\0';  // Ensure null termination
-
-// Find the first space to split name and value
-char* paramName = strtok(buffer, " ");
-char* paramValueStr = strtok(NULL, " ");
-
-if (!paramName || !paramValueStr) {
-    Serial.println("Usage: set <param> <value>");
-    return;
+void getValues(){
+  feedback_gain = mapFloat(analogRead(PIN_FEEDBACK_GAIN), 0, 4095, 0, 1);
+  delay_s = mapFloat(analogRead(PIN_DELAY), 0, 4095, 0, 1);
+  pitch_shift = mapFloat(analogRead(PIN_PITCH_SHIFT), 0, 4095, -12, 12);
+  wet_amount = mapFloat(analogRead(PIN_WET_AMOUNT), 0, 4095, 0, 1);
 }
 
-// Convert value to float
-float value = atof(paramValueStr);
+void printValues() {
+  Serial.printf("\rFeedbackGain: %.2f  Delay_s: %.2f  PitchShift: %.2f  WetAmount: %.2f  ", 
+                feedback_gain, delay_s, pitch_shift, wet_amount);
 
-// Apply the parameter
-DSP->setParamValue(paramName, value);
-
-Serial.printf("Set param '%s' to value %.3f\r\n", paramName, value);
+  Serial.flush();  // Ensure data is sent immediately
 }
 
-CLICommand commandTable[] = {
-  {"h",     helpCommand},
-  {"set",  setParamCommand}
-};
+void dspSetParams(){
+  DSP->setParamValue("FeedbackGain", feedback_gain);
+  DSP->setParamValue("Delay_s", delay_s);
+  DSP->setParamValue("PitchShift", pitch_shift);
+  DSP->setParamValue("WetAmount", wet_amount);
+}
 
-UartCli cli = UartCli(Serial, commandTable, sizeof(commandTable)/sizeof(commandTable[0]));
 
 TaskHandle_t updateCliTaskHandle = NULL;    // Task handler for the buzer function
 
 void xTaskUpdateCli(void *param){
   while(true){
-    cli.handle();
+    getValues();
+    dspSetParams();
+    //printValues();
+
     vTaskDelay(pdMS_TO_TICKS(10));
   }
 }
@@ -91,9 +87,8 @@ void setup() {
   }
   audio.volume(0.5);
 
-  cli.begin();
-
   DSP->start();
+  
   DSP->setParamValue("FeedbackGain", 0.5); 
   DSP->setParamValue("Delay_s", 0.5); 
   DSP->setParamValue("PitchShift", 0); 
