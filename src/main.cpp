@@ -60,7 +60,7 @@ void getValues(){
 
   feedback_gain = mapFloat(raw_feedback, 0, 4095, 0, 1);
   delay_s       = mapFloat(raw_delay, 0, 4095, 0, 1);
-  pitch_shift   = mapFloat(raw_pitch, 0, 4095, -12, 12);
+  pitch_shift   = mapFloat(raw_pitch, 0, 4095, -6, 6);
   wet_amount    = mapFloat(raw_wet, 0, 4095, 0, 1);
 }
 
@@ -106,7 +106,7 @@ void setup() {
   if(!audio.enable()){
     Serial.println("Something wrong happened");
   }
-  audio.volume(0.5);
+  audio.volume(0.8);
 
   DSP->start();
   
