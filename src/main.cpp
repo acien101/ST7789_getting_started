@@ -13,10 +13,10 @@
   uint16_t USER_CONFIG_ARDUINO_LOOP_STACK_SIZE = 8192;
 #endif
 
-#define PIN_FEEDBACK_GAIN 10
+#define PIN_FEEDBACK_GAIN 12
 #define PIN_DELAY 11
-#define PIN_PITCH_SHIFT 12
-#define PIN_WET_AMOUNT 9
+#define PIN_PITCH_SHIFT 10
+#define PIN_WET_AMOUNT 13
 
 #define NUM_SAMPLES 32  // Size of moving average buffer
 
@@ -83,7 +83,7 @@ void xTaskUpdateCli(void *param){
   while(true){
     getValues();
     dspSetParams();
-    printValues();
+    //printValues();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
 }
