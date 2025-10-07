@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "screen_setup.h"
 #include <TFT_eSPI.h>
 
 TFT_eSPI tft;  // reads pins & settings from screen_setup.h
