@@ -8,6 +8,10 @@ void setup() {
   pinMode(TFT_BL, OUTPUT);
   digitalWrite(TFT_BL, HIGH);   // turn on backlight
 
+  Serial.begin(115200);
+
+  Serial.println("Hola?");
+
   tft.init();                   // uses ST7789 + your pins
   tft.setRotation(0);
   tft.fillScreen(TFT_BLACK);
